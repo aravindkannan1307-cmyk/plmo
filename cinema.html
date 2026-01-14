@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Movie Recommender — Genre & Language Filters</title>
+  <style>
+    :root{
+      --bg:#071022;
+      --card:#081427;
+      --muted:#9aa4b2;
+      --accent:#ff6b6b;
+      --glass: rgba(255,255,255,0.03);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background:linear-gradient(180deg,#041226 0%, #071a33 100%);
+      color:#e6eef8;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+
+    .wrap{
+      width:min(1100px,96vw);
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.04));
+      border-radius:12px;
+      padding:20px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+    }
+
+    header{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+    header h1{margin:0;font-size:20px}
+    header p{margin:0;color:var(--muted);font-size:13px}
+
+    .controls{
+      display:flex;
+      gap:12px;
+      flex-wrap:wrap;
+      align-items:end;
+      margin-bottom:14px;
+    }
+    .control{
+      background:var(--card);
+      padding:12px;
+      border-radius:10px;
+      min-width:180px;
+    }
+    label{display:block;color:var(--muted);font-size:13px;margin-bottom:6px}
+    select, input[type="number"], button{
+      width:100%;
+      padding:8px 10px;
+      border-radius:8px;
+      border:1px solid rgba(255,255,255,0.04);
+      background:transparent;
+      color:inherit;
+      font-size:14px;
+      outline:none;
+    }
+    .radio-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .radio-row label{margin:0;color:var(--muted);font-size:13px}
+    .actions{display:flex;gap:8px;align-items:center}
+    button.primary{
+      background:linear-gradient(180deg,var(--accent),#d94d4d);
+      color:white;
+      border:0;
+      cursor:pointer;
+      font-weight:700;
+      padding:10px 14px;
+    }
+    button.ghost{
+      background:transparent;
+      border:1px solid rgba(255,255,255,0.06);
+      color:var(--muted);
+      cursor:pointer;
+    }
+
+    .results{
+      margin-top:16px;
+      display:grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap:12px;
+    }
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.03));
+      border-radius:10px;
+      padding:10px;
+      display:flex;
+      gap:10px;
+      align-items:flex-start;
+      min-height:112px;
+    }
+    .poster{
+      width:72px;
+      height:100px;
+      border-radius:6px;
+      flex-shrink:0;
+      background:linear-gradient(135deg,#2a3a66,#263a4b);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      color:#fff;
+      font-weight:700;
+      text-align:center;
+      padding:6px;
+      font-size:12px;
+    }
+    .meta{flex:1}
+    .meta h3{margin:0;font-size:15px}
+    .meta p{margin:6px 0 0;font-size:13px;color:var(--muted)}
+    .chip{display:inline-block;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,0.03);font-size:12px;color:var(--muted);margin-right:6px}
+
+    .footer{
+      margin-top:18px;
+      color:var(--muted);
+      font-size:13px;
+    }
+
+    .no-results{
+      padding:18px;
+      border-radius:8px;
+      background:rgba(255,255,255,0.02);
+      color:var(--muted);
+      text-align:center;
+    }
+
+    @media (max-width:680px){
+      .controls{flex-direction:column;align-items:stretch}
+      .control{min-width:unset}
+      .poster{width:64px;height:84px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap" role="main" aria-labelledby="title">
+    <header>
+      <div>
+        <h1 id="title">Movie Recommender</h1>
+        <p>Choose genre, language and timeframe. "Old" = before 2010 (year &lt; 2010). "New" = after 2010 (year &gt; 2010). "Any" includes 2010.</p>
+      </div>
+    </header>
+
+    <div class="controls" aria-live="polite">
+      <div class="control">
+        <label for="genre">Genre</label>
+        <select id="genre">
+          <option value="Any">Any</option>
+          <option value="Thriller">Thriller</option>
+          <option value="Romance">Romantic</option>
+          <option value="Horror">Horror</option>
+          <option value="Drama">Drama</option>
+          <option value="Biopic">Biopic</option>
+          <option value="Comedy">Comedy</option>
+          <option value="Action">Action</option>
+          <option value="Sci-Fi">Sci-Fi</option>
+          <option value="Crime">Crime</option>
+          <option value="Animation">Animation</option>
+          <option value="Fantasy">Fantasy</option>
+        </select>
+      </div>
+
+      <div class="control">
+        <label for="language">Language</label>
+        <select id="language">
+          <option value="Any">Any</option>
+          <option value="English">English</option>
+          <option value="Hindi">Hindi</option>
+          <option value="Malayalam">Malayalam</option>
+          <option value="Tamil">Tamil</option>
+          <option value="Korean">Korean</option>
+        </select>
+      </div>
+
+      <div class="control">
+        <label>Timeframe</label>
+        <div class="radio-row" role="radiogroup" aria-label="Timeframe options">
+          <label><input type="radio" name="timeframe" value="any" checked /> Any timeframe</label>
+          <label><input type="radio" name="timeframe" value="old" /> Old (before 2010)</label>
+          <label><input type="radio" name="timeframe" value="new" /> New (after 2010)</label>
+        </div>
+      </div>
+
+      <div class="control">
+        <label for="count">How many?</label>
+        <input id="count" type="number" min="1" max="20" value="8" />
+      </div>
+
+      <div class="actions" style="margin-left:auto">
+        <button class="ghost" id="surprise">Surprise me</button>
+        <button class="primary" id="recommend">Recommend</button>
+      </div>
+    </div>
+
+    <div id="results" class="results" aria-live="polite"></div>
+
+    <div class="footer">
+      Tip: If no results appear try selecting "Any" for genre or language, or increase the count.
+    </div>
+  </div>
+
+  <script>
+    // Curated dataset (title, year, genres, language, description)
+    const MOVIES = [
+      // English
+      {title:"The Shawshank Redemption", year:1994, genres:["Drama","Crime"], lang:"English", desc:"Hope and friendship inside a prison."},
+      {title:"The Godfather", year:1972, genres:["Crime","Drama"], lang:"English", desc:"Mafia family saga and power struggles."},
+      {title:"The Dark Knight", year:2008, genres:["Action","Crime"], lang:"English", desc:"Gritty superhero thriller with the Joker."},
+      {title:"Inception", year:2010, genres:["Sci-Fi","Action"], lang:"English", desc:"Dreams within dreams — a cerebral heist."},
+      {title:"Interstellar", year:2014, genres:["Sci-Fi","Drama"], lang:"English", desc:"Space exploration, love and time dilation."},
+      {title:"La La Land", year:2016, genres:["Romance","Drama"], lang:"English", desc:"Dreamers, music and bittersweet romance."},
+      {title:"Get Out", year:2017, genres:["Horror","Thriller"], lang:"English", desc:"Social-satire horror with unnerving tension."},
+      {title:"The Matrix", year:1999, genres:["Sci-Fi","Action"], lang:"English", desc:"Reality-bending cyberpunk action classic."},
+      {title:"Toy Story", year:1995, genres:["Animation","Comedy"], lang:"English", desc:"Heartfelt animation about toys that come to life."},
+      {title:"Her", year:2013, genres:["Romance","Sci-Fi"], lang:"English", desc:"A man falls for an intelligent operating system."},
+      {title:"The Social Network", year:2010, genres:["Drama","Biopic"], lang:"English", desc:"The founding of Facebook and its costs."},
+      {title:"The Theory of Everything", year:2014, genres:["Drama","Biopic"], lang:"English", desc:"The life and struggles of Stephen Hawking."},
+
+      // Hindi
+      {title:"3 Idiots", year:2009, genres:["Comedy","Drama"], lang:"Hindi", desc:"Humor and heart about friendship and education."},
+      {title:"Dangal", year:2016, genres:["Drama","Biopic","Sports"], lang:"Hindi", desc:"A father's mission to train his daughters to be champions."},
+      {title:"Bhaag Milkha Bhaag", year:2013, genres:["Drama","Biopic","Sports"], lang:"Hindi", desc:"The life of athlete Milkha Singh."},
+      {title:"Dilwale Dulhania Le Jayenge", year:1995, genres:["Romance","Drama"], lang:"Hindi", desc:"Iconic Bollywood romance across Europe."},
+      {title:"Andhadhun", year:2018, genres:["Thriller","Crime"], lang:"Hindi", desc:"A blind pianist entangled in a dangerous crime."},
+      {title:"Tumbbad", year:2018, genres:["Horror","Fantasy"], lang:"Hindi", desc:"Dark folktale with rich visuals and dread."},
+      {title:"Shershaah", year:2021, genres:["Drama","Biopic"], lang:"Hindi", desc:"Biopic based on the life of Captain Vikram Batra."},
+
+      // Malayalam
+      {title:"Drishyam", year:2013, genres:["Thriller","Drama"], lang:"Malayalam", desc:"A family's desperate attempt to protect each other."},
+      {title:"Manichitrathazhu", year:1993, genres:["Thriller","Horror"], lang:"Malayalam", desc:"Psychological thriller that inspired many remakes."},
+      {title:"Kumbalangi Nights", year:2019, genres:["Drama","Romance"], lang:"Malayalam", desc:"A sensitive portrait of family and healing."},
+      {title:"Anjaam Pathiraa", year:2020, genres:["Thriller","Crime"], lang:"Malayalam", desc:"A chilling serial-killer investigation."},
+      {title:"Premam", year:2015, genres:["Romance","Comedy"], lang:"Malayalam", desc:"A coming-of-age love story with warmth."},
+
+      // Tamil
+      {title:"Nayakan", year:1987, genres:["Crime","Drama"], lang:"Tamil", desc:"A powerful underworld portrait and human cost."},
+      {title:"Soorarai Pottru", year:2020, genres:["Drama","Biopic"], lang:"Tamil", desc:"Inspired by an entrepreneur who launched low-cost flights."},
+      {title:"Ratsasan", year:2018, genres:["Thriller","Crime"], lang:"Tamil", desc:"A tense hunt for a serial killer targeting schoolgirls."},
+      {title:"Super Deluxe", year:2019, genres:["Drama","Comedy"], lang:"Tamil", desc:"Interwoven stories with dark humor and humanity."},
+      {title:"Kaithi", year:2019, genres:["Action","Thriller"], lang:"Tamil", desc:"One night of duty and desperate choices."},
+
+      // Korean
+      {title:"Parasite", year:2019, genres:["Drama","Thriller"], lang:"Korean", desc:"Class divides spiral into dark satire."},
+      {title:"Oldboy", year:2003, genres:["Thriller","Crime"], lang:"Korean", desc:"Revenge thriller with shocking twists."},
+      {title:"Train to Busan", year:2016, genres:["Horror","Action"], lang:"Korean", desc:"High-octane zombie survival on a train."},
+
+      // Additional useful entries (English / cross-language)
+      {title:"Pulp Fiction", year:1994, genres:["Crime","Drama"], lang:"English", desc:"Interwoven stories of crime, dark humor and fate."},
+      {title:"Pan's Labyrinth", year:2006, genres:["Fantasy","Drama"], lang:"Spanish", desc:"Dark fairy-tale set in post-civil-war Spain."},
+      {title:"Spirited Away", year:2001, genres:["Animation","Fantasy"], lang:"Japanese", desc:"A girl's magical journey in a spirit world."},
+      {title:"Crouching Tiger, Hidden Dragon", year:2000, genres:["Action","Fantasy"], lang:"Chinese", desc:"Martial-arts romance with poetic visuals."}
+    ];
+
+    // DOM references
+    const genreEl = document.getElementById('genre');
+    const langEl = document.getElementById('language');
+    const timeframeEls = Array.from(document.querySelectorAll('input[name="timeframe"]'));
+    const countEl = document.getElementById('count');
+    const recommendBtn = document.getElementById('recommend');
+    const surpriseBtn = document.getElementById('surprise');
+    const resultsEl = document.getElementById('results');
+
+    function getSelectedTimeframe(){
+      return timeframeEls.find(r => r.checked).value; // 'any' | 'old' | 'new'
+    }
+
+    function shuffleArray(arr){
+      const a = arr.slice();
+      for(let i=a.length-1;i>0;i--){
+        const j = Math.floor(Math.random()*(i+1));
+        [a[i],a[j]] = [a[j],a[i]];
+      }
+      return a;
+    }
+
+    function filterMovies({genre, language, timeframe}){
+      return MOVIES.filter(m => {
+        if(genre && genre !== 'Any' && !m.genres.includes(genre)) return false;
+        if(language && language !== 'Any' && m.lang !== language) return false;
+        if(timeframe === 'old' && !(m.year < 2010)) return false;
+        if(timeframe === 'new' && !(m.year > 2010)) return false;
+        return true;
+      });
+    }
+
+    function buildPosterPlaceholder(title, year){
+      const words = title.split(/\s+/).filter(Boolean);
+      let initials = words.length===1 ? words[0].substring(0,2).toUpperCase() :
+                     (words[0][0]+(words[1] ? words[1][0] : '')).toUpperCase();
+      const hue = (title.split('').reduce((s,c)=>s + c.charCodeAt(0),0) % 360);
+      const bg = `linear-gradient(135deg,hsl(${hue} 60% 40%), hsl(${(hue+40)%360} 50% 30%))`;
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='200' height='280'><rect width='100%' height='100%' rx='8' fill='${bg}'/><text x='50%' y='48%' font-family='Arial, sans-serif' font-weight='700' font-size='34' fill='white' text-anchor='middle'>${escapeSvg(initials)}</text><text x='50%' y='84%' font-family='Arial, sans-serif' font-size='14' fill='rgba(255,255,255,0.85)' text-anchor='middle'>${escapeSvg(year.toString())}</text></svg>`;
+      return 'data:image/svg+xml;utf8,' + svg;
+    }
+
+    function escapeSvg(s){
+      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function renderResults(list){
+      resultsEl.innerHTML = '';
+      if(!list.length){
+        resultsEl.innerHTML = `<div class="no-results">No matches found. Try selecting "Any" for genre or language, or increase the count.</div>`;
+        return;
+      }
+      list.forEach(m => {
+        const card = document.createElement('article');
+        card.className = 'card';
+        const poster = document.createElement('div');
+        poster.className = 'poster';
+        poster.style.backgroundImage = `url("${buildPosterPlaceholder(m.title, m.year)}")`;
+        poster.style.backgroundSize = 'cover';
+        poster.style.backgroundPosition = 'center';
+
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        const h3 = document.createElement('h3');
+        h3.textContent = `${m.title} (${m.year})`;
+        const p = document.createElement('p');
+        p.textContent = m.desc;
+        const chips = document.createElement('div');
+        chips.style.marginTop='8px';
+        chips.innerHTML = `<span class="chip">${m.lang}</span> ${m.genres.slice(0,3).map(g=>`<span class="chip">${g}</span>`).join(' ')}`;
+
+        meta.appendChild(h3);
+        meta.appendChild(p);
+        meta.appendChild(chips);
+
+        card.appendChild(poster);
+        card.appendChild(meta);
+        resultsEl.appendChild(card);
+      });
+    }
+
+    function recommend(){
+      const genre = genreEl.value;
+      const language = langEl.value;
+      const timeframe = getSelectedTimeframe();
+      let count = parseInt(countEl.value,10) || 8;
+      if(count < 1) count = 1;
+      if(count > 20) count = 20;
+
+      const filtered = filterMovies({genre, language, timeframe});
+      const shuffled = shuffleArray(filtered).slice(0, count);
+      renderResults(shuffled);
+    }
+
+    recommendBtn.addEventListener('click', recommend);
+
+    surpriseBtn.addEventListener('click', ()=>{
+      const count = Math.max(1, Math.min(12, Math.floor(Math.random()*8)+3));
+      const shuffled = shuffleArray(MOVIES).slice(0, count);
+      genreEl.value = 'Any';
+      langEl.value = 'Any';
+      timeframeEls.forEach(r => r.checked = r.value === 'any');
+      countEl.value = count;
+      renderResults(shuffled);
+    });
+
+    // initial render
+    renderResults(shuffleArray(MOVIES).slice(0,8));
+  </script>
+</body>
+</html>
